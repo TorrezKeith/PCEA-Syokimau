@@ -7,9 +7,22 @@ const card =
 // One page for a single ministry or district.
 //   item       the entry from data/ministries.js or data/districts.js
 //   title      heading shown in the banner
+//   subtitle   optional line under the title
+//   rows       optional list of [label, value] pairs (defaults to the ministry rows)
+//   listTitle  heading for an optional list (for example "Deacons")
+//   list       the names in that list
 //   backTo     where the "Back" link goes
 //   backLabel  text of the "Back" link
-export default function DetailPage({ item, title, backTo, backLabel }) {
+export default function DetailPage({
+  item,
+  title,
+  subtitle,
+  rows,
+  listTitle,
+  list,
+  backTo,
+  backLabel,
+}) {
   if (!item) {
     return (
       <>
@@ -23,32 +36,53 @@ export default function DetailPage({ item, title, backTo, backLabel }) {
     );
   }
 
-  const rows = [
+  const shownRows = rows ?? [
     ["Meeting time", item.meeting],
-    ["Venue", item.venue],
+    ["Location", item.location || item.venue],
     ["Leader", item.leader],
   ];
 
   return (
     <>
-      <PageBanner title={title} subtitle={item.full || undefined} />
+      <PageBanner title={title} subtitle={subtitle ?? (item.full || undefined)} />
 
       <section className="py-10 md:py-14">
         <div className="mx-auto w-[92%] max-w-3xl">
           <div className={`${card} p-7 md:p-9`}>
             <h2 className="mb-3 text-2xl text-navy">About</h2>
-            <p className="text-muted">
+            <p className="whitespace-pre-line text-muted">
               {item.description || "More details will be added soon."}
             </p>
 
             <dl className="mt-6 divide-y divide-[#e6e3fa]">
-              {rows.map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-4 py-3">
-                  <dt className="font-semibold text-navy">{label}</dt>
-                  <dd className="text-right text-muted">{value || "To be announced"}</dd>
+              {shownRows.map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+                >
+                  <dt className="shrink-0 font-semibold text-navy">{label}</dt>
+                  <dd className="text-muted sm:max-w-[60%] sm:text-right">
+                    {value || "To be announced"}
+                  </dd>
                 </div>
               ))}
             </dl>
+
+            {list && list.length > 0 && (
+              <div className="mt-6 border-t border-[#e6e3fa] pt-6">
+                <h3 className="mb-3 text-xl text-navy">{listTitle}</h3>
+                <ul className="space-y-2">
+                  {list.map((name) => (
+                    <li key={name} className="flex items-center gap-3 text-muted">
+                      <span className="font-bold text-coral" aria-hidden="true">
+                        ✓
+                      </span>
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">

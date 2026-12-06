@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { socials } from "../data/socials";
+
+// The "Watch sermons" button opens our YouTube channel (set in data/socials.js)
+const youtubeUrl = socials.find((x) => x.key === "youtube")?.url;
 
 const slides = [
   { src: "/church-1.webp", alt: "P.C.E.A Syokimau church building" },
@@ -7,22 +11,27 @@ const slides = [
 ];
 
 export default function Hero() {
-  const [index, setIndex] = useState(0);
+  // index = the photo on screen, prev = the photo that is sliding away
+  const [pos, setPos] = useState({ index: 0, prev: null });
+  const { index, prev: prevIndex } = pos;
   const [paused, setPaused] = useState(false);
+  const n = slides.length;
+
+  const goTo = (fn) => setPos((p) => ({ index: fn(p.index), prev: p.index }));
 
   // Auto-advance every 6 seconds (the timer restarts after a manual change)
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (paused || reduce) return;
     const id = setInterval(
-      () => setIndex((i) => (i + 1) % slides.length),
+      () => setPos((p) => ({ index: (p.index + 1) % n, prev: p.index })),
       6000
     );
     return () => clearInterval(id);
-  }, [index, paused]);
+  }, [index, paused, n]);
 
-  const prev = () => setIndex((i) => (i - 1 + slides.length) % slides.length);
-  const next = () => setIndex((i) => (i + 1) % slides.length);
+  const prev = () => goTo((i) => (i - 1 + n) % n);
+  const next = () => goTo((i) => (i + 1) % n);
 
   return (
     <section id="top" className="mx-auto w-[92%] max-w-6xl pb-10 pt-6">
@@ -40,20 +49,33 @@ export default function Hero() {
         }}
         className="relative isolate flex min-h-[560px] flex-col justify-end overflow-hidden rounded-[36px] border border-white/20 bg-[#0d0b2b] shadow-[0_24px_70px_rgba(26,23,64,0.35)] md:min-h-[600px]"
       >
-        {/* Photos cross-fade behind everything */}
-        {slides.map((s, i) => (
-          <img
-            key={s.src}
-            src={s.src}
-            alt={s.alt}
-            loading={i === 0 ? "eager" : "lazy"}
-            decoding="async"
-            aria-hidden={i !== index}
-            className={`kb-img absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-1000 ${
-              i === index ? "is-active opacity-100" : "opacity-0"
-            }`}
-          />
-        ))}
+        {/* Photos slide sideways behind everything */}
+        {slides.map((s, i) => {
+          const offset = (i - index + n) % n;
+          const x = offset === 0 ? 0 : offset === 1 ? 100 : -100;
+          // Only the photo coming in and the one going out animate
+          const animate = i === index || i === prevIndex;
+          return (
+            <div
+              key={s.src}
+              aria-hidden={i !== index}
+              className={`hero-slide absolute inset-0 -z-20 overflow-hidden ${
+                animate ? "" : "no-anim"
+              }`}
+              style={{ transform: `translateX(${x}%)` }}
+            >
+              <img
+                src={s.src}
+                alt={s.alt}
+                loading="eager"
+                decoding="async"
+                className={`kb-img h-full w-full object-cover ${
+                  animate ? "is-active" : ""
+                }`}
+              />
+            </div>
+          );
+        })}
 
         {/* Dark gradient so the white text is always readable */}
         <div
@@ -67,7 +89,7 @@ export default function Hero() {
             {slides.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setIndex(i)}
+                onClick={() => goTo(() => i)}
                 aria-label={`Go to photo ${i + 1}`}
                 aria-current={i === index}
                 className={`h-2.5 rounded-full transition-all ${
@@ -117,7 +139,9 @@ export default function Hero() {
                 Join us this Sunday
               </a>
               <a
-                href="#sermons"
+                href={youtubeUrl}
+                target="_blank"
+                rel="noreferrer"
                 className="rounded-full border border-white/40 bg-white/10 px-7 py-3.5 font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20"
               >
                 Watch sermons
